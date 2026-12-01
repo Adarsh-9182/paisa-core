@@ -1,0 +1,8 @@
+{
+  "appId": "com.askpaisaai.personal",
+  "appName": "AskPaisaAI",
+  "webDir": "../../public/mobile",
+  "backgroundColor": "#f7f8f3",
+  "ios": { "contentInset": "automatic" },
+  "android": { "adjustMarginsForEdgeToEdge": "auto" }
+}

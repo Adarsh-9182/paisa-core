@@ -1,0 +1,23 @@
+const scope = self.registration.scope;
+const prefix = "askpaisa-mobile-" + new URL(scope).pathname + "-";
+const version = prefix + "__REVISION__";
+const assets = __ASSET_NAMES__.map((name) => new URL(name, scope).href);
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(version).then(cache => cache.addAll(assets)));
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key !== version) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || !request.url.startsWith(scope)) return;
+  const url = request.mode === "navigate" ? new URL("index.html", scope).href : request.url;
+  if (!assets.includes(url)) return;
+  event.respondWith(caches.open(version).then(async (cache) => (await cache.match(url)) ?? fetch(request)));
+});

@@ -5,6 +5,7 @@ dist/
 web/
 .DS_Store
 .paisa-data/
+/public/mobile/
 .vercel
 .env.neon
 .env*.local

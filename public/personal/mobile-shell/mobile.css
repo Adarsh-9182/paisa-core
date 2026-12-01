@@ -1,0 +1,33 @@
+:root { --mobile-bar: 4.8rem; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(var(--mobile-bar) + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+.masthead, main { width: min(43rem, calc(100% - 2rem)); }
+.masthead { min-height: 4.25rem; justify-content: center; flex-direction: column; align-items: start; border-bottom: 1px solid var(--line); }
+.masthead nav, .intro, footer, .hero, #activity, #planning, #goals, #profile, #planning .section-heading { display: none; }
+.hero { padding: 0; border-radius: 0; background: transparent; }
+[data-screen="ask"] .hero, [data-screen="activity"] #activity,
+[data-screen="planning"] #planning, [data-screen="planning"] #goals,
+[data-screen="planning"] #planning .section-heading,
+[data-screen="profile"] #planning, [data-screen="profile"] #profile { display: block; }
+[data-screen="profile"] #planning .planning-grid > :not(#profile) { display: none; }
+.chat { padding: 0; margin-block: 1.5rem; background: transparent; border: none; box-shadow: none; gap: 1rem; }
+.chat-heading { padding: 1.3rem; background: var(--green); border-radius: 1.2rem; }
+.chat-heading h2 { font-size: 2rem; color: white; }
+.chat-heading p { color: var(--lime); }
+.chat-heading img { display: none; }
+.thread { max-height: min(44dvh, 28rem); min-height: 8rem; }
+.thread p { background: white; border: 1px solid var(--line); }
+.thread .message { background: #e4eee6; }
+.activity-grid, .planning-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.section-heading { margin: 1.25rem 0 .85rem; }
+.metrics dt { font-size: .875rem; }
+.metrics dd { font-variant-numeric: tabular-nums; }
+.card { border-radius: 1.05rem; }
+#profile { margin-top: 1.25rem; }
+#mobile-nav { position: fixed; z-index: 3; bottom: 0; left: 0; right: 0; display: grid; gap: .15rem; grid-template-columns: repeat(4, 1fr); padding: .45rem max(.7rem, env(safe-area-inset-right)) max(.45rem, env(safe-area-inset-bottom)) max(.7rem, env(safe-area-inset-left)); background: white; border-top: 1px solid var(--line); }
+#mobile-nav a { display: grid; place-content: center; min-height: 3rem; border-radius: .8rem; white-space: nowrap; color: var(--muted); font-weight: 600; }
+#mobile-nav a[aria-current] { color: var(--green); background: #e8efdf; }
+.prompts button, .button, .secondary, select, input { min-height: 2.75rem; }
+#offline-status:not(:empty) { margin: .5rem 1rem; }
+@media (min-width: 47rem) {
+  #mobile-nav { padding-inline: max(1rem, calc((100vw - 43rem) / 2)); }
+}

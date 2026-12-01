@@ -2302,6 +2302,26 @@ export const handle = async (req, res) => {
 
   try {
     if (req.method === "GET") {
+      if (path === "/mobile") {
+        res.writeHead(302, { Location: "/mobile/" });
+        return res.end();
+      }
+      if (path.startsWith("/mobile/")) {
+        const file = path.slice("/mobile/".length) || "index.html";
+        const assets = {
+          "index.html": "text/html", "sw.js": "text/javascript",
+          "mobile.js": "text/javascript", "workspace.js": "text/javascript",
+          "money.js": "text/javascript", "finance.js": "text/javascript",
+          "bank-import.js": "text/javascript", "mobile.css": "text/css",
+          "workspace.css": "text/css", "manifest.webmanifest": "application/manifest+json",
+          "icon-192.png": "image/png", "icon-512.png": "image/png",
+        };
+        if (!Object.hasOwn(assets, file)) return send(404, { error: "Unknown mobile asset" });
+        const body = await readFile(new URL("../public/mobile/" + file, import.meta.url));
+        res.setHeader("Content-Type", assets[file]);
+        res.setHeader("Cache-Control", "no-cache");
+        return res.end(body);
+      }
       if (path === "/personal" || path === "/personal/") {
         const page = await readFile(new URL("../public/personal/index.html", import.meta.url), "utf8");
         res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");

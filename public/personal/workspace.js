@@ -22,8 +22,13 @@ let state = { entries: [], profile: null, goals: [] };
 let pendingImport = [];
 let editingGoal = null;
 
+// The installed app keeps its workspace across launches. The web workspace
+// remains scoped to its tab. Both storage APIs may throw in private modes.
+const workspaceStorage = () => document.documentElement.hasAttribute("data-mobile-app")
+  ? localStorage : sessionStorage;
+
 try {
-  const saved = JSON.parse(sessionStorage.getItem(storageKey));
+  const saved = JSON.parse(workspaceStorage().getItem(storageKey));
   if (saved && Array.isArray(saved.entries)) state = { ...state, ...saved };
 } catch {
   // The workspace still runs in memory when browser storage is unavailable.
@@ -32,7 +37,7 @@ try {
 function save(next) {
   state = next;
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify(state));
+    workspaceStorage().setItem(storageKey, JSON.stringify(state));
     return "";
   } catch {
     return " Browser storage is unavailable or full. Changes are kept until you reload.";

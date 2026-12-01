@@ -16,7 +16,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-personal-mobile.mjs",
     "dev": "node --env-file-if-exists=.env demo/server.js",
     "start": "node --env-file-if-exists=.env demo/server.js",
     "eval": "npm run build && node --env-file-if-exists=.env scripts/eval.mjs",

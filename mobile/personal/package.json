@@ -1,0 +1,16 @@
+{
+  "name": "askpaisa-personal-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync": "npm --prefix ../.. run build && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  }
+}

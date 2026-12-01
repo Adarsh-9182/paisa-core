@@ -1,0 +1,44 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const output = new URL("public/mobile/", root);
+const asset = (path) => readFile(new URL(path, root));
+await mkdir(output, { recursive: true });
+
+const basePage = await readFile(new URL("public/personal/index.html", root), "utf8");
+const navigation = `<nav id="mobile-nav" aria-label="App screens"><a href="#ask">Ask Paisa</a><a href="#activity">Activity</a><a href="#planning">Plan</a><a href="#profile">Profile</a></nav>`;
+const page = basePage
+  .replace('<html lang="en-IN">', '<html lang="en-IN" data-mobile-app data-screen="ask">')
+  .replace('width=device-width, initial-scale=1', 'width=device-width, initial-scale=1, viewport-fit=cover')
+  .replaceAll('"/logo.png"', '"./icon-192.png"')
+  .replaceAll('href="/personal"', 'href="#ask"')
+  .replaceAll('"/personal/', '"./')
+  .replace('href="/favicon.ico"', 'href="./icon-192.png"')
+  .replace("Workspace data is saved for this browser tab.", "Your transactions, savings goals and profile are saved on this device.")
+  .replace("</head>", `<meta name="theme-color" content="#153c2d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./mobile.css">
+  <script type="module" src="./mobile.js"></script></head>`)
+  .replace("</main>", '<p role="status" id="offline-status"></p></main>' + navigation);
+
+const files = new Map([["index.html", page]]);
+const personal = "public/personal/";
+for (const name of ["finance.js", "workspace.css", "workspace.js"]) files.set(name, await asset(personal + name));
+for (const name of ["mobile.css", "mobile.js", "icon-192.png", "icon-512.png"]) files.set(name, await asset(personal + "mobile-shell/" + name));
+for (const name of ["money.js", "bank-import.js"]) files.set(name, await asset("dist/src/" + name));
+files.set("manifest.webmanifest", JSON.stringify({
+  id: "./index.html", start_url: "./index.html", scope: "./", display: "standalone",
+  name: "AskPaisaAI Personal", short_name: "AskPaisaAI", lang: "en-IN",
+  background_color: "#f7f8f3", theme_color: "#153c2d",
+  icons: [192, 512].map(size => ({ src: `./icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" }))
+}, null, 2));
+const digest = createHash("sha256");
+for (const [name, contents] of files) digest.update(name).update(contents);
+const worker = (await asset(personal + "mobile-shell/sw.template.js")).toString();
+digest.update(worker);
+files.set("sw.js", worker.replace("__REVISION__", digest.digest("hex").slice(0, 16))
+  .replace("__ASSET_NAMES__", JSON.stringify([...files.keys()])));
+await Promise.all([...files].map(([name, contents]) => writeFile(new URL(name, output), contents)));
