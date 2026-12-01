@@ -2301,6 +2301,25 @@ export const handle = async (req, res) => {
   if (!isCanonicalHost(host)) res.setHeader("X-Robots-Tag", "noindex");
 
   try {
+    if (req.method === "GET") {
+      if (path === "/personal" || path === "/personal/") {
+        const page = await readFile(new URL("../public/personal/index.html", import.meta.url), "utf8");
+        res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
+        return send(200, page, "text/html");
+      }
+      const personalAssets = {
+        "/personal/workspace.css": [new URL("../public/personal/workspace.css", import.meta.url), "text/css"],
+        "/personal/workspace.js": [new URL("../public/personal/workspace.js", import.meta.url), "text/javascript"],
+        "/personal/finance.js": [new URL("../public/personal/finance.js", import.meta.url), "text/javascript"],
+        "/personal/money.js": [new URL("../dist/src/money.js", import.meta.url), "text/javascript"],
+        "/personal/bank-import.js": [new URL("../dist/src/bank-import.js", import.meta.url), "text/javascript"],
+      };
+      if (Object.hasOwn(personalAssets, path)) {
+        const [file, type] = personalAssets[path];
+        return send(200, await readFile(file, "utf8"), type);
+      }
+    }
+
     /* Two doors, one page. /signup is not a second implementation of the
        form — it is the same page in its other mode, so the two halves cannot
        drift apart and a visitor can swap between them without losing where

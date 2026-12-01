@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Plan savings, check a loan EMI and understand your monthly cash flow with AskPaisaAI.">
+  <title>AskPaisaAI Personal</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/personal/workspace.css">
+  <script type="module" src="/personal/workspace.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/personal"><img src="/logo.png" width="34" height="34" alt=""><span>AskPaisa<span class="accent">AI</span></span></a>
+    <nav aria-label="Workspace"><a href="#activity">Activity</a><a href="#planning">Calculators</a><a href="#profile">Profile</a></nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="intro">
+        <p class="eyebrow">PERSONAL FINANCE</p>
+        <h1 id="hero-title">Make sense of<br>your money.</h1>
+        <p>Understand where it goes and plan what comes next.</p>
+        <a class="button light" href="#conversation">Ask Paisa</a>
+      </div>
+      <article id="conversation" class="chat card">
+        <div class="chat-heading"><img src="/logo.png" alt="" width="31" height="31"><div><h2>Ask Paisa</h2><p>English or हिन्दी</p></div></div>
+        <div id="thread" class="thread" role="log" aria-label="Conversation"><p class="reply">Ask about a savings goal, a loan EMI, or your cash flow for the selected month.</p></div>
+        <div class="prompts" aria-label="Example questions">
+          <button type="button" data-prompt="How can I save ₹5 lakh in 24 months?">Plan a savings goal</button>
+          <button type="button" data-prompt="What is the EMI on ₹5 lakh at 9% for 3 years?">Estimate a loan EMI</button>
+          <button type="button" data-prompt="Summarize my spending">Review spending</button>
+        </div>
+        <form id="ask" class="ask">
+          <label class="visually-hidden" for="question">Your question</label>
+          <input id="question" name="question" maxlength="400" placeholder="Ask a question about your money" required>
+          <button class="button" type="submit">Send</button>
+        </form>
+      </article>
+    </section>
+
+    <section id="activity" aria-labelledby="activity-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">CASH FLOW</p><h2 id="activity-title">Monthly activity</h2></div>
+        <label class="month">Reporting month <input type="month" id="report-month" required></label>
+      </div>
+      <dl class="metrics">
+        <div class="card"><dt>Money in</dt><dd id="inflow">₹0</dd></div>
+        <div class="card"><dt>Money out</dt><dd id="outflow">₹0</dd></div>
+        <div class="card net"><dt>Net cash flow</dt><dd id="balance">₹0</dd></div>
+      </dl>
+      <div class="activity-grid">
+        <article class="card panel">
+          <h3>Transactions</h3>
+          <p id="empty-entries">Add a transaction or import a bank CSV to start your report.</p>
+          <div id="transaction-table" class="table-scroll" hidden tabindex="0" aria-label="Monthly transactions">
+            <table><thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="entries"></tbody></table>
+          </div>
+          <h3 class="subsection">Where your money went</h3>
+          <p id="empty-categories">Categories appear once you add money out.</p>
+          <ul id="categories" class="category-list"></ul>
+        </article>
+        <article class="card panel">
+          <details open>
+            <summary>Add a transaction</summary>
+            <form id="entry" class="stack">
+              <div class="fields"><label>Date<input type="date" name="date" required></label><label>Amount (₹)<input name="amount" inputmode="decimal" maxlength="24" required></label></div>
+              <label>Description<input name="description" maxlength="100" required></label>
+              <div class="fields"><label>Direction<select name="direction"><option value="out">Money out</option><option value="in">Money in</option></select></label><label>Category<select id="entry-category" name="category"></select></label></div>
+              <button class="button" type="submit">Add transaction</button>
+              <p id="entry-status" class="form-status" role="status"></p>
+            </form>
+          </details>
+          <details class="import">
+            <summary>Import bank CSV</summary>
+            <label class="stack">Statement file<input type="file" id="statement" accept=".csv,text/csv"></label>
+            <p>Review the inferred dates and transaction rows before adding them.</p>
+            <p id="import-status" class="form-status" role="status"></p>
+            <div id="import-preview" hidden>
+              <div class="table-scroll import-scroll" tabindex="0" aria-label="Statement preview"><table><thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Amount</th></tr></thead><tbody id="import-rows"></tbody></table></div>
+              <ul id="rejected-rows" class="rejected"></ul>
+              <button class="button" type="button" id="confirm-import">Add reviewed transactions</button>
+            </div>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section id="planning" aria-labelledby="planning-title">
+      <div class="section-heading"><div><p class="eyebrow">PLAN AHEAD</p><h2 id="planning-title">Money calculators</h2></div></div>
+      <div class="planning-grid">
+        <article class="card panel">
+          <label>Calculator<select id="calculator-kind"><option value="savings">Savings goal</option><option value="emi">Loan EMI</option><option value="growth">Compound growth</option><option value="budget">Monthly budget</option></select></label>
+          <form id="calculator" class="stack"><div id="calculator-fields" class="fields"></div><button class="button" type="submit">Calculate</button></form>
+          <div id="calculation" class="calculation" role="status" aria-live="polite"></div>
+        </article>
+        <article class="card panel" id="goals">
+          <h3>Savings goals</h3>
+          <p>Set a target and see how much to save each month.</p>
+          <form class="stack" id="goal-form">
+            <label>Goal name<input name="name" maxlength="70" required></label>
+            <div class="fields"><label>Target (₹)<input name="amount" inputmode="decimal" maxlength="24" required></label><label>Already saved (₹)<input name="saved" inputmode="decimal" maxlength="24" value="0" required></label><label>Months remaining<input name="months" type="number" min="1" max="600" step="1" required></label></div>
+            <div class="actions"><button class="button" type="submit" id="save-goal">Save goal</button><button class="secondary" id="cancel-goal" type="button" hidden>Cancel edit</button></div>
+            <p id="goal-status" class="form-status" role="status"></p>
+          </form>
+          <ul class="goal-list" id="goal-list"></ul>
+        </article>
+        <article class="card panel" id="profile">
+          <h3>Financial profile</h3>
+          <p>Use your planned monthly income and expenses to check your budget in chat. Workspace data is saved for this browser tab.</p>
+          <form class="stack" id="profile-form">
+            <div class="fields"><label>Monthly income (₹)<input name="amount" inputmode="decimal" maxlength="24" required></label><label>Monthly expenses (₹)<input name="expenses" inputmode="decimal" maxlength="24" required></label></div>
+            <div class="actions"><button class="button" type="submit">Save profile</button><button id="clear-profile" type="button" class="secondary">Clear profile</button></div>
+            <p id="profile-status" class="form-status" role="status"></p>
+          </form>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer><a href="/personal">AskPaisaAI</a><a href="/">Paisa for business</a></footer>
+</body>
+</html>
