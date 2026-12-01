@@ -21,7 +21,7 @@ describe("personal finance agent", () => {
     row("pay", "2026-12-01", "Salary", 50000, "Salary"),
   ];
   it("compares adjacent months with source rows and excludes marked transfers", () => {
-    const result = runFinanceTool("compare", "compare months", { ...empty, entries }, month);
+    const result = runFinanceTool("compare", "Compare my spending with last month", { ...empty, entries }, month);
     expect(result.answer).toContain("The change was ₹400.");
     expect(result.answer).toContain("Housing (₹400)");
     expect(result.rows.map(r => r.id)).toEqual(["new", "old"]);

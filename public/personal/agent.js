@@ -76,7 +76,7 @@ export function runFinanceTool(intent, question, state, selectedMonth, lastCateg
   const rows = inMonth(month);
   const category = categories.find(c => new RegExp("\\b" + c + "\\b", "i").test(text) || categoryNames[c]?.test(text))
     ?? (/^(what about|and |last month|पिछले)/u.test(text) ? lastCategory : null);
-  const merchant = /(?:spent|spend|paid|pay|spending).*?\b(?:at|with)\s+(.+?)(?:\s+(?:in \d{4}|this month|last month)|[?!.]|$)/u.exec(text)?.[1]?.trim();
+  const merchant = /(?:spent|spend|paid|pay|spending).*?\b(?:at|with)\s+(?!(?:the )?(?:last|previous|prior|this) month\b|\d{4}-\d{2}\b)(.+?)(?:\s+(?:in \d{4}|this month|last month|with (?:the )?(?:last|previous|prior) month)|[?!.]|$)/u.exec(text)?.[1]?.trim();
   const expenses = list => list.filter(row => BigInt(row.paise) < 0n && row.category !== "Transfers" && (!category || row.category === category) && (!merchant || row.description.toLowerCase().includes(merchant)));
   const missing = m => say(`There are no recorded transactions for ${m}. Add a transaction or import that month's bank CSV under Activity.`,
     `${m} के लिए कोई लेनदेन दर्ज नहीं है। Activity में लेनदेन जोड़ें या उस महीने की बैंक CSV आयात करें।`);
