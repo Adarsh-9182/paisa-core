@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f8f4e9" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="description"
+      content="A workspace for finance questions, accounting workflows and ERP planning."
+    />
+    <title>AskPaisaAI · Finance &amp; ERP</title>
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./desk.css" />
+    <script type="module" src="./desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#desk" aria-label="AskPaisaAI home"
+        ><img src="./icon-192.png" alt="" width="32" height="32" />AskPaisa<span
+          >AI</span
+        ></a
+      >
+      <details class="settings">
+        <summary>Tools</summary>
+        <div class="tool-menu">
+          <a href="./books.html#activity">Open my records</a
+          ><a href="./books.html#planning">Money calculators</a
+          ><a id="business" href="/login?next=%2Fapp">Business sign-in</a
+          ><button type="button" id="model-control">
+            Enable local chat model
+          </button>
+          <p id="model-status" role="status">
+            Optional download, about 545 MB. Questions stay on this device.
+          </p>
+        </div>
+      </details>
+    </header>
+    <main id="desk">
+      <div id="welcome">
+        <div class="ruling" aria-hidden="true"></div>
+        <h1>What are we <br /><em>working on?</em></h1>
+        <p>
+          Ask a finance question or work through an ERP task. You can start with
+          a blank page.
+        </p>
+      </div>
+      <div class="thread-bar" hidden>
+        <h2>Your working paper</h2>
+        <button type="button" id="new-task">New task</button>
+      </div>
+      <div
+        id="messages"
+        role="log"
+        aria-label="Conversation"
+        aria-live="polite"
+      ></div>
+      <form id="prompt">
+        <label for="question" class="sr-only"
+          >Describe your finance or ERP task</label
+        ><textarea
+          id="question"
+          rows="2"
+          maxlength="1500"
+          placeholder="What would you like to work through?"
+          required
+        ></textarea>
+        <div class="compose-foot">
+          <span>On this device</span
+          ><button type="submit" aria-label="Send question">
+            Send <b aria-hidden="true">↗</b>
+          </button>
+        </div>
+      </form>
+      <section id="starters" aria-label="Start a task">
+        <button data-question="Help me plan month-end close.">
+          <span>Plan a month-end close</span><i aria-hidden="true">↗</i>
+        </button>
+        <button
+          data-question="Design a purchase approval workflow for our ERP."
+        >
+          <span>Design an approval workflow</span><i aria-hidden="true">↗</i>
+        </button>
+        <button data-question="Explain cash flow versus profit.">
+          <span>Explain cash flow vs. profit</span><i aria-hidden="true">↗</i>
+        </button>
+      </section>
+      <section id="work" hidden aria-labelledby="work-title">
+        <div class="work-top">
+          <span>Working draft</span><span id="progress"></span>
+        </div>
+        <h2 id="work-title"></h2>
+        <ol id="steps"></ol>
+        <div class="work-actions">
+          <button type="button" id="export">Download draft</button>
+        </div>
+      </section>
+      <p id="notice" role="status"></p>
+    </main>
+  </body>
+</html>

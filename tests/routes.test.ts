@@ -403,7 +403,7 @@ describe("the front door is the assistant", () => {
     for (const cookie of [undefined, "paisa_demo=demo_1234567890"]) {
       const reply = await call("GET", "/", cookie ? { cookie } : {});
       expect(reply.status).toBe(302);
-      expect(reply.location).toBe("/personal");
+      expect(reply.location).toBe("/mobile/index.html");
       expect(reply.cookies.some((c) => c.startsWith("paisa_demo="))).toBe(false);
     }
   });

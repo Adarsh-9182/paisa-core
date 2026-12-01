@@ -2309,13 +2309,15 @@ export const handle = async (req, res) => {
       if (path.startsWith("/mobile/")) {
         const file = path.slice("/mobile/".length) || "index.html";
         const assets = {
-          "index.html": "text/html", "sw.js": "text/javascript",
+          "index.html": "text/html", "books.html": "text/html", "sw.js": "text/javascript",
+          "desk.js": "text/javascript", "desk-worker.js": "text/javascript", "desk-tools.js": "text/javascript", "desk.css": "text/css",
           "agent.js": "text/javascript", "language-model.js": "text/javascript",
           "model-worker.js": "text/javascript", "intent-match.js": "text/javascript", "intent-vectors.json": "application/json",
           "ml/transformers.min.js": "text/javascript",
           "ml/ort-wasm-simd-threaded.jsep.mjs": "text/javascript",
           "ml/ort-wasm-simd-threaded.jsep.wasm": "application/wasm",
           "mobile.js": "text/javascript", "workspace.js": "text/javascript",
+          "InstrumentSerif-Regular.ttf": "font/ttf", "InstrumentSerif-Italic.ttf": "font/ttf", "OFL.txt": "text/plain",
           "money.js": "text/javascript", "finance.js": "text/javascript",
           "bank-import.js": "text/javascript", "mobile.css": "text/css",
           "workspace.css": "text/css", "manifest.webmanifest": "application/manifest+json",
@@ -2620,23 +2622,23 @@ export const handle = async (req, res) => {
       }
     }
 
-    // Authenticated businesses enter their own ledger. A guest starts with
-    // an empty personal workspace. The sample business is opt-in at /try.
+    // The finance workbench opens without selecting a company or demo.
+    // Business-only production hosts retain their existing landing route.
     if (path === "/") {
-      const visitor = authorizeRequest(req);
       const businessHost = process.env.VERCEL_ENV === "production"
         && !(["askpaisaai.com", "www.askpaisaai.com"].includes(String(host).toLowerCase()));
+      const visitor = businessHost ? authorizeRequest(req) : null;
       if (businessHost && !visitor) {
         if (!isDemoId(parseCookies(req.headers.cookie)[DEMO_COOKIE])) setDemoCookie(req, res, newDemoId());
         return send(200, page(DEMO_DATES.asOf), "text/html");
       }
-      if (visitor && (businessHost || visitor.access.orgId !== ORG_ID)) {
+      if (visitor && businessHost) {
         const { dates } = await resolveBooks(req, res);
         return send(200, page(dates.asOf), "text/html");
       }
       res.statusCode = 302;
       res.setHeader("Cache-Control", "private, no-store");
-      res.setHeader("Location", "/personal");
+      res.setHeader("Location", "/mobile/index.html");
       return res.end();
     }
 

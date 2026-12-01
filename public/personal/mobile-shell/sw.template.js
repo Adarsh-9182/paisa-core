@@ -17,7 +17,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || !request.url.startsWith(scope)) return;
-  const url = request.mode === "navigate" ? new URL("index.html", scope).href : request.url;
+  const navigatedPage = new URL(request.url).pathname === new URL("books.html", scope).pathname ? "books.html" : "index.html";
+  const url = request.mode === "navigate" ? new URL(navigatedPage, scope).href : request.url;
   if (new URL(url).pathname.startsWith(new URL("ml/", scope).pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(version);
