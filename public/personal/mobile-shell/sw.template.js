@@ -18,6 +18,17 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || !request.url.startsWith(scope)) return;
   const url = request.mode === "navigate" ? new URL("index.html", scope).href : request.url;
+  if (new URL(url).pathname.startsWith(new URL("ml/", scope).pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(version);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    })());
+    return;
+  }
   if (!assets.includes(url)) return;
   event.respondWith(caches.open(version).then(async (cache) => (await cache.match(url)) ?? fetch(request)));
 });

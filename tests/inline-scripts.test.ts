@@ -87,7 +87,7 @@ describe("the scripts that actually ship", () => {
   });
 
   it("serves every other page with inline scripts that parse", async () => {
-    for (const path of ["/", "/login", "/signup", "/auth/callback", "/site/contact"]) {
+    for (const path of ["/personal", "/login", "/signup", "/auth/callback", "/site/contact"]) {
       const reply = await call(path);
       expect(reply.status, path).toBe(200);
       for (const [i, code] of inlineScripts(reply.body).entries())

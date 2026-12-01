@@ -1,15 +1,18 @@
 import { parseStatementCsv } from "./bank-import.js";
-import { amount, answerQuestion, calculate, money, summarize } from "./finance.js";
+import { amount, calculate, money, summarize } from "./finance.js";
+
+import { categoryProposals, localIntent, runFinanceTool } from "./agent.js";
+import { languageModel } from "./language-model.js";
 
 const byId = (id) => document.getElementById(id);
 const storageKey = "askpaisa:personal:v1";
 const spendingCategories = ["Uncategorized", "Housing", "Food", "Transport", "Utilities", "Health", "Shopping", "Entertainment", "Debt", "Transfers", "Other"];
 const incomeCategories = ["Uncategorized", "Salary", "Other income", "Transfers"];
 const calculators = {
-  savings: [["amount", "Savings target (₹)", "500000"], ["saved", "Already saved (₹)", "0"], ["months", "Months", "24"]],
-  emi: [["amount", "Loan principal (₹)", "500000"], ["rate", "Annual rate (%)", "9"], ["months", "Months", "36"]],
-  growth: [["amount", "Starting balance (₹)", "10000"], ["deposit", "Monthly deposit (₹)", "5000"], ["rate", "Annual rate (%)", "7"], ["months", "Months", "60"]],
-  budget: [["amount", "Monthly income (₹)", "50000"], ["expenses", "Monthly expenses (₹)", "35000"]],
+  savings: [["amount", "Savings target (₹)"], ["saved", "Already saved (₹)"], ["months", "Months"]],
+  emi: [["amount", "Loan principal (₹)"], ["rate", "Annual rate (%)"], ["months", "Months"]],
+  growth: [["amount", "Starting balance (₹)"], ["deposit", "Monthly deposit (₹)"], ["rate", "Annual rate (%)"], ["months", "Months"]],
+  budget: [["amount", "Monthly income (₹)"], ["expenses", "Monthly expenses (₹)"]],
 };
 
 const entryForm = byId("entry");
@@ -72,9 +75,9 @@ const visibleEntries = () => state.entries.filter((entry) => entry.date.slice(0,
 function renderActivity() {
   const entries = visibleEntries().sort((a, b) => b.date.localeCompare(a.date));
   const { inflow, outflow, categories } = summarize(entries);
-  byId("inflow").textContent = money(inflow);
-  byId("outflow").textContent = money(outflow);
-  byId("balance").textContent = money(inflow - outflow);
+  byId("inflow").textContent = entries.length ? money(inflow) : "—";
+  byId("outflow").textContent = entries.length ? money(outflow) : "—";
+  byId("balance").textContent = entries.length ? money(inflow - outflow) : "—";
   byId("balance").classList.toggle("negative", inflow < outflow);
   byId("empty-entries").hidden = entries.length > 0;
   byId("transaction-table").hidden = entries.length === 0;
@@ -212,11 +215,11 @@ byId("confirm-import").addEventListener("click", () => {
 
 function setCalculatorFields() {
   byId("calculation").replaceChildren();
-  byId("calculator-fields").replaceChildren(...calculators[calculatorKind.value].map(([name, caption, example]) => {
+  byId("calculator-fields").replaceChildren(...calculators[calculatorKind.value].map(([name, caption]) => {
     const label = node("label", caption);
     const field = node("input");
     field.name = name;
-    field.value = calculatorKind.value === "budget" ? state.profile?.[name] ?? example : example;
+    field.value = calculatorKind.value === "budget" ? state.profile?.[name] ?? "" : "";
     field.inputMode = name === "months" ? "numeric" : "decimal";
     field.maxLength = 24;
     field.required = true;
@@ -326,17 +329,74 @@ byId("cancel-goal").addEventListener("click", () => {
   goalForm.elements.name.focus();
 });
 
-function ask(question) {
-  if (!question) return;
+const classify = languageModel(byId("enable-model"), byId("model-status"));
+let previous = null;
+let answering = false;
+
+async function ask(question) {
+  if (!question || answering) return;
+  answering = true;
+  const controls = document.querySelectorAll("#ask button, [data-prompt]");
+  controls.forEach(button => { button.disabled = true; });
   const thread = byId("thread");
-  let reply;
+  thread.append(node("p", question, "message"));
+  const block = node("div", undefined, "answer");
+  thread.append(block);
+  const selected = monthInput.value;
   try {
-    reply = answerQuestion(question, visibleEntries(), state.profile);
+    const known = localIntent(question.toLowerCase(), previous?.intent);
+    const intent = known ?? await classify(question) ?? "outside";
+    const result = runFinanceTool(intent, question, state, selected, previous?.category);
+    previous = { intent: result.intent, category: result.category };
+    block.append(node("p", result.answer, "reply"));
+    if (result.proposals?.length) {
+      const choices = new Map();
+      const review = node("div", undefined, "category-review");
+      for (const item of result.proposals) {
+        const label = node("label");
+        const choice = node("input");
+        choice.type = "checkbox";
+        choice.checked = true;
+        label.append(choice, document.createTextNode(item.row.date + " · " + item.row.description + " · " + money(BigInt(item.row.paise)) + " → " + item.category + " (matches " + item.source.date + ")"));
+        review.append(label);
+        choices.set(item.id, { choice, category: item.category });
+      }
+      const apply = node("button", "Apply selected labels", "secondary");
+      apply.type = "button";
+      apply.addEventListener("click", () => {
+        const accepted = new Map();
+        for (const fresh of categoryProposals(state.entries, result.month)) {
+          const option = choices.get(fresh.id);
+          if (option?.choice.checked && option.category === fresh.category) accepted.set(fresh.id, fresh.category);
+        }
+        const entries = state.entries.map(row => accepted.has(row.id) ? { ...row, category: accepted.get(row.id) } : row);
+        const warning = save({ ...state, entries });
+        renderActivity();
+        review.replaceChildren(node("p", "Updated " + accepted.size + " transaction labels." + warning, "reply"));
+      }, { once: true });
+      review.append(apply);
+      block.append(review);
+    }
+    if (result.rows.length) {
+      const details = node("details");
+      details.append(node("summary", "View " + result.rows.length + " source transactions"));
+      const list = node("ul");
+      // Users can inspect the full set without creating thousands of elements on each chat turn.
+      details.addEventListener("toggle", () => {
+        if (details.open && !list.childElementCount) {
+          for (const row of result.rows) list.append(node("li", row.date + " · " + row.description + " · " + money(BigInt(row.paise))));
+        }
+      });
+      details.append(list);
+      block.append(details);
+    }
   } catch (error) {
-    reply = error.message;
+    block.append(node("p", error.message, "reply"));
+  } finally {
+    thread.scrollTop = thread.scrollHeight;
+    controls.forEach(button => { button.disabled = false; });
+    answering = false;
   }
-  thread.append(node("p", question, "message"), node("p", reply, "reply"));
-  thread.scrollTop = thread.scrollHeight;
 }
 
 byId("ask").addEventListener("submit", (event) => {

@@ -2310,6 +2310,11 @@ export const handle = async (req, res) => {
         const file = path.slice("/mobile/".length) || "index.html";
         const assets = {
           "index.html": "text/html", "sw.js": "text/javascript",
+          "agent.js": "text/javascript", "language-model.js": "text/javascript",
+          "model-worker.js": "text/javascript", "intent-match.js": "text/javascript", "intent-vectors.json": "application/json",
+          "ml/transformers.min.js": "text/javascript",
+          "ml/ort-wasm-simd-threaded.jsep.mjs": "text/javascript",
+          "ml/ort-wasm-simd-threaded.jsep.wasm": "application/wasm",
           "mobile.js": "text/javascript", "workspace.js": "text/javascript",
           "money.js": "text/javascript", "finance.js": "text/javascript",
           "bank-import.js": "text/javascript", "mobile.css": "text/css",
@@ -2324,10 +2329,12 @@ export const handle = async (req, res) => {
       }
       if (path === "/personal" || path === "/personal/") {
         const page = await readFile(new URL("../public/personal/index.html", import.meta.url), "utf8");
-        res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
+        res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
         return send(200, page, "text/html");
       }
       const personalAssets = {
+        "/personal/agent.js": [new URL("../public/personal/agent.js", import.meta.url), "text/javascript"],
+        "/personal/language-model.js": [new URL("../public/personal/language-model.js", import.meta.url), "text/javascript"],
         "/personal/workspace.css": [new URL("../public/personal/workspace.css", import.meta.url), "text/css"],
         "/personal/workspace.js": [new URL("../public/personal/workspace.js", import.meta.url), "text/javascript"],
         "/personal/finance.js": [new URL("../public/personal/finance.js", import.meta.url), "text/javascript"],
@@ -2613,23 +2620,24 @@ export const handle = async (req, res) => {
       }
     }
 
-    /* The front door is the assistant.
-     *
-     * Opening the domain drops a visitor straight into the chat, not onto a
-     * page describing it. A signed-in user gets their books; anyone else is
-     * handed a sandbox the way /try does, so "/" never shows the real books to
-     * a stranger. The marketing page lives on at /site.
-     *
-     * Only the cookie is minted here, not the sandbox: a crawler fetching "/"
-     * runs no script, so it never builds one and cannot evict a real
-     * visitor's books from the capped pool. */
+    // Authenticated businesses enter their own ledger. A guest starts with
+    // an empty personal workspace. The sample business is opt-in at /try.
     if (path === "/") {
-      if (authorizeRequest(req)) {
+      const visitor = authorizeRequest(req);
+      const businessHost = process.env.VERCEL_ENV === "production"
+        && !(["askpaisaai.com", "www.askpaisaai.com"].includes(String(host).toLowerCase()));
+      if (businessHost && !visitor) {
+        if (!isDemoId(parseCookies(req.headers.cookie)[DEMO_COOKIE])) setDemoCookie(req, res, newDemoId());
+        return send(200, page(DEMO_DATES.asOf), "text/html");
+      }
+      if (visitor && (businessHost || visitor.access.orgId !== ORG_ID)) {
         const { dates } = await resolveBooks(req, res);
         return send(200, page(dates.asOf), "text/html");
       }
-      if (!isDemoId(parseCookies(req.headers.cookie)[DEMO_COOKIE])) setDemoCookie(req, res, newDemoId());
-      return send(200, page(DEMO_DATES.asOf), "text/html");
+      res.statusCode = 302;
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Location", "/personal");
+      return res.end();
     }
 
     /* The demo's front door.

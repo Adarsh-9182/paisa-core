@@ -23,6 +23,7 @@ const { ORG_ID } = await import("../demo/boot.js");
 
 interface Reply {
   status: number;
+  location: string | string[] | undefined;
   body: any;
   cookies: readonly string[];
 }
@@ -55,6 +56,7 @@ const call = async (
   const raw = headers.get("set-cookie");
   return {
     status,
+    location: headers.get("location"),
     body: payload.startsWith("{") || payload.startsWith("[") ? JSON.parse(payload) : payload,
     cookies: raw === undefined ? [] : Array.isArray(raw) ? raw : [raw],
   };
@@ -387,7 +389,7 @@ describe("the mark a browser actually shows", () => {
   it("points every shell at the raster fallback, not only the SVG", async () => {
     // One page per shell: the app, the login page, the console, and the
     // marketing site — which carried no icon link of any kind.
-    for (const path of ["/", "/login", "/site/product/paisa-ai"]) {
+    for (const path of ["/personal", "/login", "/site/product/paisa-ai"]) {
       const page = await call("GET", path);
       const html = String(page.body);
       expect(html, path).toContain('rel="icon" type="image/png"');
@@ -397,21 +399,13 @@ describe("the mark a browser actually shows", () => {
 });
 
 describe("the front door is the assistant", () => {
-  it("opens the chat on / for a stranger, with a sandbox cookie and no landing page", async () => {
-    const reply = await call("GET", "/");
-    expect(reply.status).toBe(200);
-    const html = String(reply.body);
-    expect(html).toContain("/api/chat");
-    expect(html).toContain('name="robots" content="noindex');
-    expect(reply.cookies.some((c) => c.startsWith("paisa_demo="))).toBe(true);
-  });
-
-  it("keeps a returning visitor's sandbox instead of minting another", async () => {
-    const first = await call("GET", "/");
-    const cookie = first.cookies.find((c) => c.startsWith("paisa_demo="))!.split(";")[0]!;
-    const again = await call("GET", "/", { cookie });
-    expect(again.status).toBe(200);
-    expect(again.cookies.some((c) => c.startsWith("paisa_demo="))).toBe(false);
+  it("opens an empty personal workspace for a visitor, including a returning demo visitor", async () => {
+    for (const cookie of [undefined, "paisa_demo=demo_1234567890"]) {
+      const reply = await call("GET", "/", cookie ? { cookie } : {});
+      expect(reply.status).toBe(302);
+      expect(reply.location).toBe("/personal");
+      expect(reply.cookies.some((c) => c.startsWith("paisa_demo="))).toBe(false);
+    }
   });
 
   it("does not build a sandbox for a visit that runs no script, like a crawler's", async () => {

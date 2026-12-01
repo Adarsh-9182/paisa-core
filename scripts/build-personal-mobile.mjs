@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
 const output = new URL("public/mobile/", root);
@@ -13,7 +13,11 @@ const page = basePage
   .replace('width=device-width, initial-scale=1', 'width=device-width, initial-scale=1, viewport-fit=cover')
   .replaceAll('"/logo.png"', '"./icon-192.png"')
   .replaceAll('href="/personal"', 'href="#ask"')
+  .replace('<a href="/mobile/index.html">Open mobile app</a>', '')
+  .replace('<a href="/login?next=/app">Business sign-in</a>', '<a href="https://www.askpaisaai.com/login?next=/app" target="_blank" rel="noopener">Business sign-in</a>')
+  .replace("This web workspace keeps records for this browser tab.", "Your workspace saves records on this device.")
   .replaceAll('"/personal/', '"./')
+  .replace('  <link rel="apple-touch-icon" href="/apple-touch-icon.png">', "")
   .replace('href="/favicon.ico"', 'href="./icon-192.png"')
   .replace("Workspace data is saved for this browser tab.", "Your transactions, savings goals and profile are saved on this device.")
   .replace("</head>", `<meta name="theme-color" content="#153c2d">
@@ -26,7 +30,7 @@ const page = basePage
 
 const files = new Map([["index.html", page]]);
 const personal = "public/personal/";
-for (const name of ["finance.js", "workspace.css", "workspace.js"]) files.set(name, await asset(personal + name));
+for (const name of ["finance.js", "agent.js", "language-model.js", "model-worker.js", "intent-vectors.json", "intent-match.js", "workspace.css", "workspace.js"]) files.set(name, await asset(personal + name));
 for (const name of ["mobile.css", "mobile.js", "icon-192.png", "icon-512.png"]) files.set(name, await asset(personal + "mobile-shell/" + name));
 for (const name of ["money.js", "bank-import.js"]) files.set(name, await asset("dist/src/" + name));
 files.set("manifest.webmanifest", JSON.stringify({
@@ -42,3 +46,10 @@ digest.update(worker);
 files.set("sw.js", worker.replace("__REVISION__", digest.digest("hex").slice(0, 16))
   .replace("__ASSET_NAMES__", JSON.stringify([...files.keys()])));
 await Promise.all([...files].map(([name, contents]) => writeFile(new URL(name, output), contents)));
+
+// Keep the inference runtime outside the install-time offline cache. Only the
+// optional model loads it. Native apps bundle these same assets with the APK.
+await mkdir(new URL("ml/", output), { recursive: true });
+for (const name of ["transformers.min.js", "ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"]) {
+  await copyFile(new URL("node_modules/@huggingface/transformers/dist/" + name, root), new URL("ml/" + name, output));
+}

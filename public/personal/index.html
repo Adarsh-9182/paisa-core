@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex">
   <meta name="description" content="Plan savings, check a loan EMI and understand your monthly cash flow with AskPaisaAI.">
   <title>AskPaisaAI Personal</title>
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/personal/workspace.css">
   <script type="module" src="/personal/workspace.js"></script>
 </head>
@@ -19,23 +20,29 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="intro">
         <p class="eyebrow">PERSONAL FINANCE</p>
-        <h1 id="hero-title">Make sense of<br>your money.</h1>
-        <p>Understand where it goes and plan what comes next.</p>
-        <a class="button light" href="#conversation">Ask Paisa</a>
+        <h1 id="hero-title">Understand your<br>own money.</h1>
+        <p>Add income and expenses or import a bank CSV. This web workspace keeps records for this browser tab.</p>
+        <a class="button light" href="#activity">Add transactions</a>
       </div>
       <article id="conversation" class="chat card">
         <div class="chat-heading"><img src="/logo.png" alt="" width="31" height="31"><div><h2>Ask Paisa</h2><p>English or हिन्दी</p></div></div>
         <div id="thread" class="thread" role="log" aria-label="Conversation"><p class="reply">Ask about a savings goal, a loan EMI, or your cash flow for the selected month.</p></div>
         <div class="prompts" aria-label="Example questions">
-          <button type="button" data-prompt="How can I save ₹5 lakh in 24 months?">Plan a savings goal</button>
-          <button type="button" data-prompt="What is the EMI on ₹5 lakh at 9% for 3 years?">Estimate a loan EMI</button>
-          <button type="button" data-prompt="Summarize my spending">Review spending</button>
+          <button type="button" data-prompt="Where did my money go?">Review spending</button>
+          <button type="button" data-prompt="Compare my spending with last month">Compare months</button>
+          <button type="button" data-prompt="Suggest categories for my uncategorized rows">Suggest labels</button>
+          <button type="button" data-prompt="Can I afford my saved goals?">Check my goals</button>
         </div>
         <form id="ask" class="ask">
           <label class="visually-hidden" for="question">Your question</label>
           <input id="question" name="question" maxlength="400" placeholder="Ask a question about your money" required>
           <button class="button" type="submit">Send</button>
         </form>
+        <details class="model-settings"><summary>On-device AI</summary>
+          <p>Enable multilingual question matching. The first download is about 160 MB. Your questions and statement rows are processed on this device.</p>
+          <button id="enable-model" class="secondary" type="button">Enable on-device AI</button>
+          <p id="model-status" role="status"></p>
+        </details>
       </article>
     </section>
 
@@ -45,9 +52,9 @@
         <label class="month">Reporting month <input type="month" id="report-month" required></label>
       </div>
       <dl class="metrics">
-        <div class="card"><dt>Money in</dt><dd id="inflow">₹0</dd></div>
-        <div class="card"><dt>Money out</dt><dd id="outflow">₹0</dd></div>
-        <div class="card net"><dt>Net cash flow</dt><dd id="balance">₹0</dd></div>
+        <div class="card"><dt>Money in</dt><dd id="inflow">—</dd></div>
+        <div class="card"><dt>Money out</dt><dd id="outflow">—</dd></div>
+        <div class="card net"><dt>Net cash flow</dt><dd id="balance">—</dd></div>
       </dl>
       <div class="activity-grid">
         <article class="card panel">
@@ -117,6 +124,6 @@
       </div>
     </section>
   </main>
-  <footer><a href="/personal">AskPaisaAI</a><a href="/">Paisa for business</a></footer>
+  <footer><a href="/personal">AskPaisaAI</a><a href="/mobile/index.html">Open mobile app</a><a href="/login?next=/app">Business sign-in</a></footer>
 </body>
 </html>
